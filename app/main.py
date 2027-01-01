@@ -18,11 +18,12 @@ def analyze_log(req: LogRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY not set")
     
-    client = genai.Client(api_key=api_key)
-    prompt = f"You are a Senior SRE. Briefly explain the root cause and fix for this error log:\n\n{req.log_snippet}"
-    
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    return {"analysis": response.text}
+    try:
+        client = genai.Client(api_key=api_key)
+        interaction = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=f"You are a Senior SRE. Briefly explain the root cause and fix for this error log:\n\n{req.log_snippet}",
+        )
+        return {"analysis": interaction.output_text}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
